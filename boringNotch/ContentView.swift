@@ -100,13 +100,15 @@ struct ContentView: View {
                         : cornerRadiusInsets.closed.bottom
                     )
                     .padding([.horizontal, .bottom], vm.notchState == .open ? 12 : 0)
-                    .background(.black)
+                    .modifier(NotchBackgroundModifier(isOpen: vm.notchState == .open, shape: currentNotchShape))
                     .clipShape(currentNotchShape)
                     .overlay(alignment: .top) {
-                        Rectangle()
-                            .fill(.black)
-                            .frame(height: 1)
-                            .padding(.horizontal, topCornerRadius)
+                        if !(vm.notchState == .open && Defaults[.useLiquidGlass]) {
+                            Rectangle()
+                                .fill(.black)
+                                .frame(height: 1)
+                                .padding(.horizontal, topCornerRadius)
+                        }
                     }
                     .shadow(
                         color: ((vm.notchState == .open || isHovering) && Defaults[.enableShadow])
@@ -349,6 +351,8 @@ struct ContentView: View {
                         NotchHomeView(albumArtNamespace: albumArtNamespace)
                     case .shelf:
                         ShelfView()
+                    case .recents:
+                        RecentsView()
                     }
                 }
                 .transition(
@@ -525,7 +529,8 @@ struct ContentView: View {
             
             guard vm.notchState == .closed,
                   !coordinator.sneakPeek.show,
-                  Defaults[.openNotchOnHover] else { return }
+                  Defaults[.openNotchOnHover],
+                  !(SettingsWindowController.shared.window?.isVisible ?? false) else { return }
             
             hoverTask = Task {
                 try? await Task.sleep(for: .seconds(Defaults[.minimumHoverDuration]))
@@ -648,6 +653,70 @@ struct GeneralDropTargetDelegate: DropDelegate {
 
     func performDrop(info: DropInfo) -> Bool {
         return false
+    }
+}
+
+private struct NotchBackgroundModifier: ViewModifier {
+    let isOpen: Bool
+    let shape: NotchShape
+    @Environment(\.colorScheme) private var colorScheme
+    @ObservedObject private var musicManager = MusicManager.shared
+    @Default(.useLiquidGlass) private var useLiquidGlass
+    @Default(.ambientUI) private var ambientUI
+
+    private var adaptiveGlassTint: Color {
+        colorScheme == .dark ? Color.black.opacity(0.62) : Color.black.opacity(0.45)
+    }
+
+    private var hasAmbientMedia: Bool {
+        ambientUI && (musicManager.isPlaying || !musicManager.isPlayerIdle)
+    }
+
+    private var ambientColor: Color {
+        Color(nsColor: musicManager.avgColor)
+    }
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isOpen && useLiquidGlass {
+            if #available(macOS 26.0, *) {
+                content
+                    .background {
+                        if hasAmbientMedia {
+                            RadialGradient(
+                                colors: [ambientColor.opacity(0.28), .clear],
+                                center: .bottomLeading,
+                                startRadius: 10,
+                                endRadius: 340
+                            )
+                            .animation(.easeInOut(duration: 0.8), value: musicManager.avgColor)
+                        }
+                    }
+                    .glassEffect(.regular.tint(adaptiveGlassTint), in: shape)
+            } else {
+                content
+                    .background(
+                        ZStack {
+                            Color.black.opacity(colorScheme == .dark ? 0.72 : 0.55)
+                            Rectangle().fill(.ultraThinMaterial).opacity(0.6)
+                            if hasAmbientMedia {
+                                RadialGradient(
+                                    colors: [ambientColor.opacity(0.26), .clear],
+                                    center: .bottomLeading,
+                                    startRadius: 10,
+                                    endRadius: 340
+                                )
+                                .animation(.easeInOut(duration: 0.8), value: musicManager.avgColor)
+                            }
+                        }
+                    )
+                    .overlay {
+                        shape.stroke(Color.white.opacity(0.14), lineWidth: 1)
+                    }
+            }
+        } else {
+            content.background(.black)
+        }
     }
 }
 

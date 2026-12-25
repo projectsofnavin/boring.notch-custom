@@ -602,6 +602,7 @@
       }
     },
     "%@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -1000,6 +1001,9 @@
           }
         }
       }
+    },
+    "• %@" : {
+
     },
     "• Bug fixes" : {
       "localizations" : {
@@ -2601,6 +2605,9 @@
           }
         }
       }
+    },
+    "Ambient UI (adapt glow to now playing)" : {
+
     },
     "App icon" : {
       "localizations" : {
@@ -15010,6 +15017,9 @@
         }
       }
     },
+    "No recent documents" : {
+
+    },
     "Not Now" : {
       "localizations" : {
         "ar" : {
@@ -20012,6 +20022,9 @@
         }
       }
     },
+    "Show Recents tab (recent apps & documents)" : {
+
+    },
     "Show settings icon in notch" : {
       "localizations" : {
         "ar" : {
@@ -22215,6 +22228,9 @@
         }
       }
     },
+    "Use Liquid Glass design" : {
+
+    },
     "Use music visualizer spectrogram" : {
       "localizations" : {
         "ar" : {
@@ -22314,6 +22330,9 @@
           }
         }
       }
+    },
+    "Use Nepali (BS) calendar" : {
+
     },
     "Use your macOS system accent color" : {
       "localizations" : {

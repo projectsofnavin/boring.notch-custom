@@ -1,5 +1,5 @@
 {
-  "originHash" : "ab961f5de25797b1a82bd0f8c39b561332a3dfe10de0a118e1252262fbd45864",
+  "originHash" : "ab4bbc82f94bc47770fe350229220d201058c758361af57f2b61499d7b7b7689",
   "pins" : [
     {
       "identity" : "asyncxpcconnection",
@@ -53,6 +53,15 @@
       "state" : {
         "revision" : "da481a6be8d8b1bf7fcb218507a72428bbcae7b0",
         "version" : "0.2.0"
+      }
+    },
+    {
+      "identity" : "nepdate-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/sanamhub/nepdate-swift",
+      "state" : {
+        "revision" : "22ccfc7e03820739df7bc5458688fa95c9cddbe6",
+        "version" : "1.0.0"
       }
     },
     {

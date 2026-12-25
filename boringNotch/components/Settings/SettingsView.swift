@@ -188,6 +188,14 @@ struct GeneralSettings: View {
                             name: Notification.Name.automaticallySwitchDisplayChanged, object: nil)
                     }
                     .disabled(showOnAllDisplays)
+                Defaults.Toggle(key: .showRecents) {
+                    Text("Show Recents tab (recent apps & documents)")
+                }
+                .onChange(of: Defaults[.showRecents]) { _, enabled in
+                    if !enabled && coordinator.currentView == .recents {
+                        coordinator.currentView = .home
+                    }
+                }
             } header: {
                 Text("System features")
             }
@@ -719,6 +727,10 @@ struct CalendarSettings: View {
             Defaults.Toggle(key: .showCalendar) {
                 Text("Show calendar")
             }
+            Defaults.Toggle(key: .useNepaliCalendar) {
+                Text("Use Nepali (BS) calendar")
+            }
+            .disabled(!showCalendar)
             Defaults.Toggle(key: .hideCompletedReminders) {
                 Text("Hide completed reminders")
             }
@@ -1179,6 +1191,13 @@ struct Appearance: View {
                 Defaults.Toggle(key: .settingsIconInNotch) {
                     Text("Show settings icon in notch")
                 }
+                Defaults.Toggle(key: .useLiquidGlass) {
+                    Text("Use Liquid Glass design")
+                }
+                Defaults.Toggle(key: .ambientUI) {
+                    Text("Ambient UI (adapt glow to now playing)")
+                }
+                .disabled(!Defaults[.useLiquidGlass])
 
             } header: {
                 Text("General")

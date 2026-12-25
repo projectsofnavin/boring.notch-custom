@@ -163,6 +163,10 @@ class BoringViewCoordinator: ObservableObject {
 
         Task { @MainActor in
             helloAnimationRunning = firstLaunch
+            if Defaults[.showRecents] {
+                _ = RecentDocsManager.shared
+                _ = RecentAppsManager.shared
+            }
 
             if Defaults[.hudReplacement] {
                 let authorized = await XPCHelperClient.shared.isAccessibilityAuthorized()

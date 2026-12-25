@@ -16,7 +16,7 @@ struct BoringHeader: View {
     var body: some View {
         HStack(spacing: 0) {
             HStack {
-                if (!tvm.isEmpty || coordinator.alwaysShowTabs) && Defaults[.boringShelf] {
+                if (!tvm.isEmpty || coordinator.alwaysShowTabs) && (Defaults[.boringShelf] || Defaults[.showRecents]) {
                     TabSelectionView()
                 } else if vm.notchState == .open {
                     EmptyView()
@@ -47,7 +47,7 @@ struct BoringHeader: View {
                                 vm.toggleCameraPreview()
                             }) {
                                 Capsule()
-                                    .fill(.black)
+                                    .fill(Defaults[.useLiquidGlass] ? Color.white.opacity(0.12) : .black)
                                     .frame(width: 30, height: 30)
                                     .overlay {
                                         Image(systemName: "web.camera")
@@ -66,7 +66,7 @@ struct BoringHeader: View {
                                 
                             }) {
                                 Capsule()
-                                    .fill(.black)
+                                    .fill(Defaults[.useLiquidGlass] ? Color.white.opacity(0.12) : .black)
                                     .frame(width: 30, height: 30)
                                     .overlay {
                                         Image(systemName: "gear")

@@ -24,6 +24,7 @@ struct WheelPicker: View {
     @State private var scrollPosition: Int?
     @State private var haptics: Bool = false
     @State private var byClick: Bool = false
+    @Default(.useNepaliCalendar) private var useNepaliCalendar
     let config: Config
 
     var body: some View {
@@ -88,10 +89,15 @@ struct WheelPicker: View {
         date: Date, isSelected: Bool, id: Int, onClick: @escaping () -> Void
     ) -> some View {
         let isToday = Calendar.current.isDateInToday(date)
+        let nepaliInfo = useNepaliCalendar ? NepaliCalendarManager.shared.info(for: date) : nil
+        let weekdayLabel = nepaliInfo?.shortWeekday ?? dateToString(for: date)
+        let dayLabel = nepaliInfo?.dayString ?? "\(date.date)"
+        let isHoliday = nepaliInfo?.isPublicHoliday ?? false
+
         return Button(action: onClick) {
             VStack(spacing: 8) {
-                dayText(date: dateToString(for: date), isToday: isToday, isSelected: isSelected)
-                dateCircle(date: date, isToday: isToday, isSelected: isSelected)
+                dayText(date: weekdayLabel, isToday: isToday, isSelected: isSelected, isHoliday: isHoliday)
+                dateCircle(dayLabel: dayLabel, isToday: isToday, isSelected: isSelected, isHoliday: isHoliday)
             }
             .padding(.vertical, 4)
             .padding(.horizontal, 4)
@@ -102,25 +108,29 @@ struct WheelPicker: View {
         .id(id)
     }
 
-    private func dayText(date: String, isToday: Bool, isSelected: Bool) -> some View {
+    private func dayText(date: String, isToday: Bool, isSelected: Bool, isHoliday: Bool) -> some View {
         Text(date)
             .font(.caption)
-            .foregroundColor(isSelected ? .white : Color(white: 0.65))
+            .foregroundColor(isHoliday ? .red : (isSelected ? .white : Color(white: 0.65)))
     }
 
-    private func dateCircle(date: Date, isToday: Bool, isSelected: Bool) -> some View {
+    private func dateCircle(dayLabel: String, isToday: Bool, isSelected: Bool, isHoliday: Bool) -> some View {
         ZStack {
             Circle()
-                .fill(isToday ? Color.effectiveAccent : .clear)
+                .fill(isToday ? (isHoliday ? Color.red : Color.effectiveAccent) : .clear)
                 .frame(width: 20, height: 20)
                 .overlay(
                     Circle()
                         .stroke(Color.gray.opacity(0.3), lineWidth: 0)
                 )
-            Text("\(date.date)")
+            Text(dayLabel)
                 .font(.body)
                 .fontWeight(.medium)
-                .foregroundColor(isSelected ? .white : Color(white: isToday ? 0.9 : 0.65))
+                .foregroundColor(
+                    isToday
+                        ? .white
+                        : (isHoliday ? .red : (isSelected ? .white : Color(white: 0.65)))
+                )
         }
     }
 
@@ -181,20 +191,35 @@ struct WheelPicker: View {
 struct CalendarView: View {
     @EnvironmentObject var vm: BoringViewModel
     @ObservedObject private var calendarManager = CalendarManager.shared
+    @ObservedObject private var nepaliCalendarManager = NepaliCalendarManager.shared
+    @Default(.useNepaliCalendar) private var useNepaliCalendar
     @State private var selectedDate = Date()
 
     var body: some View {
+        let nepaliInfo = nepaliCalendarManager.info(for: selectedDate)
+
         VStack(spacing: 0) {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading) {
-                    Text(selectedDate.formatted(.dateTime.month(.abbreviated)))
-                        .font(.title3)
-                        .fontWeight(.semibold)
-                        .foregroundColor(.white)
-                    Text(selectedDate.formatted(.dateTime.year()))
-                        .font(.title3)
-                        .fontWeight(.light)
-                        .foregroundColor(Color(white: 0.65))
+                    if useNepaliCalendar {
+                        Text(nepaliInfo.monthName)
+                            .font(.title3)
+                            .fontWeight(.semibold)
+                            .foregroundColor(nepaliInfo.isPublicHoliday ? .red : .white)
+                        Text(nepaliInfo.yearString)
+                            .font(.title3)
+                            .fontWeight(.light)
+                            .foregroundColor(Color(white: 0.65))
+                    } else {
+                        Text(selectedDate.formatted(.dateTime.month(.abbreviated)))
+                            .font(.title3)
+                            .fontWeight(.semibold)
+                            .foregroundColor(.white)
+                        Text(selectedDate.formatted(.dateTime.year()))
+                            .font(.title3)
+                            .fontWeight(.light)
+                            .foregroundColor(Color(white: 0.65))
+                    }
                 }
 
                 ZStack(alignment: .top) {
@@ -213,12 +238,21 @@ struct CalendarView: View {
                 }
             }
 
+            if useNepaliCalendar {
+                NepaliPatroSummaryView(info: nepaliInfo)
+            }
+
             let filteredEvents = EventListView.filteredEvents(
                 events: calendarManager.events
             )
             if filteredEvents.isEmpty {
-                EmptyEventsView(selectedDate: selectedDate)
-                Spacer(minLength: 0)
+                if useNepaliCalendar && !nepaliInfo.events.isEmpty {
+                    NepaliPatroEventsListView(events: nepaliInfo.events, isPublicHoliday: nepaliInfo.isPublicHoliday)
+                    Spacer(minLength: 0)
+                } else {
+                    EmptyEventsView(selectedDate: selectedDate)
+                    Spacer(minLength: 0)
+                }
             } else {
                 EventListView(events: calendarManager.events)
             }
@@ -233,14 +267,65 @@ struct CalendarView: View {
         .onChange(of: vm.notchState) { _, _ in
             Task {
                 await calendarManager.updateCurrentDate(Date.now)
+                nepaliCalendarManager.refreshToday()
                 selectedDate = Date.now
             }
         }
         .onAppear {
             Task {
                 await calendarManager.updateCurrentDate(Date.now)
+                nepaliCalendarManager.refreshToday()
                 selectedDate = Date.now
             }
+        }
+    }
+}
+
+struct NepaliPatroSummaryView: View {
+    let info: NepaliDayInfo
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(info.formattedDate)
+                .font(.caption2)
+                .fontWeight(.medium)
+                .foregroundColor(info.isPublicHoliday ? .red : .white.opacity(0.9))
+                .lineLimit(1)
+
+            if let tithi = info.tithi, !tithi.isEmpty {
+                Text("• \(tithi)")
+                    .font(.caption2)
+                    .foregroundColor(Color(white: 0.65))
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(.bottom, 2)
+    }
+}
+
+struct NepaliPatroEventsListView: View {
+    let events: [String]
+    let isPublicHoliday: Bool
+
+    var body: some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(events, id: \.self) { event in
+                    HStack(spacing: 5) {
+                        Circle()
+                            .fill(isPublicHoliday ? Color.red : Color.effectiveAccent)
+                            .frame(width: 5, height: 5)
+                        Text(event)
+                            .font(.caption)
+                            .foregroundColor(isPublicHoliday ? .red : .white)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                }
+            }
+            .padding(.top, 2)
         }
     }
 }
